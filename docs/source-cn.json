@@ -1,8 +1,8 @@
 {
   "name": "飞鸟下载器 源（国内镜像）",
   "identifier": "dev.feiniaobt.altstore.source.cn",
-  "subtitle": "jsDelivr 取源 · 官网 CDN 下载",
-  "description": "自动跟随 https://app.feiniaobt.com/qiye 的企业版安装包，有新包就写进源里；下载直连官网国内 CDN。",
+  "subtitle": "jsDelivr 取源 · jsDelivr 下载未签名 ipa",
+  "description": "自动跟随 app.feiniaobt.com 的 iOS 安装包；抓下来后剥离企业签名，向客户端交付干净的未签名 ipa。",
   "iconURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source@main/docs/icon.png",
   "website": "https://app.feiniaobt.com",
   "tintColor": "#22B8CF",
@@ -14,8 +14,8 @@
       "name": "飞鸟下载器",
       "bundleIdentifier": "com.feiniaobt2",
       "developerName": "飞鸟BT（app.feiniaobt.com）",
-      "subtitle": "磁力 / BT 下载器（企业签）",
-      "localizedDescription": "【企业签版本 · 来自官网 app.feiniaobt.com】\n版本 3.42（构建号 32），最低 iOS 11.0。\n\n· 安装包走官网国内 CDN，7MB 左右，下载较快。\n· 企业证书随时可能被苹果封（掉签）。掉签后需在 BariStore 里删除本 App 再重新安装，本源会自动跟着官网换成新证书包。\n· 企业签包被 BariStore 重签安装属于正常用法；若安装后闪退，多为证书失效，等源更新即可。",
+      "subtitle": "磁力 / BT 下载器（未签名 ipa）",
+      "localizedDescription": "【未签名 ipa · 源内直给】\n版本 3.42（构建号 32），最低 iOS 11.0。\n\n· 本条目给的是从官网企业签包剥离签名后的 ipa（已移除 _CodeSignature 与 embedded.mobileprovision），包内不含任何企业证书，安装时由 BariStore 用你自己的证书重签。\n· 官网企业证书掉签与本源无关，不需要走 app.feiniaobt.com 的 itms-services 直装。\n· 若安装后提示签名无效，重新签名安装一次即可。",
       "iconURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source@main/docs/icon.png",
       "tintColor": "#22B8CF",
       "category": "utilities",
@@ -23,9 +23,9 @@
         {
           "version": "3.42",
           "date": "2026-12-30T07:10:26Z",
-          "localizedDescription": "官网发布时间 2026-12-30，构建号 32，包体 6.74 MB。企业签版本，掉签请删除后重装。",
-          "downloadURL": "https://app.feiniaobt.com/files/ipa/com.feiniaobt.ipa?v=1798614626",
-          "size": 7070909,
+          "localizedDescription": "未签名包（剥离签名 4 处），构建号 32，6.72 MB，官网发布 2026-12-30。安装时由 BariStore 重签。",
+          "downloadURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source@main/docs/app/feiniao-unsigned.ipa",
+          "size": 7049732,
           "minOSVersion": "11.0"
         }
       ]
@@ -35,7 +35,7 @@
     {
       "title": "已同步官网版本",
       "identifier": "feiniao-3.42-32",
-      "caption": "v3.42（2026-12-30）",
+      "caption": "v3.42（2026-12-30）· 未签名",
       "date": "2026-12-30T07:10:26Z",
       "tintColor": "#22B8CF",
       "notify": false
