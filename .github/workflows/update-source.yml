@@ -17,27 +17,56 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
 
-      - name: 探测官网、剥离签名、重建源（有变化才写文件）
+      # 廉价预检：只发普通 GET，判断蓝奏 zip 的版本号有没有变
+      - name: 预检版本
+        id: check
+        run: |
+          python3 check_update.py
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 缓存 chromium
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-chromium-${{ runner.os }}-v1
+
+      - name: 安装 playwright + chromium
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
+      # 主线：chromium 走蓝奏三跳链路下 zip → 解出 ipa → 剥签名 → 重建源
+      # 蓝奏线路异常时脚本自己回退官网包（同样剥签名）
+      - name: 抓包并重建源
+        if: steps.check.outputs.changed == 'true'
         run: python3 gen_feiniao_source.py
 
       - name: 提交变更并刷新 jsDelivr
+        if: steps.check.outputs.changed == 'true'
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A
-            git commit -m "chore: 官网有新包，重建源"
+            git commit -m "chore: 上游有新包，重建未签名源"
             git push
             for f in docs/source.json docs/source-cn.json docs/icon.png docs/app/feiniao-unsigned.ipa; do
               curl -sS "https://purge.jsdelivr.net/gh/sxliang1982/feiniao-source@main/$f" || true
             done
           else
-            echo "无变化"
+            echo "内容无变化"
           fi

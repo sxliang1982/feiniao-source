@@ -2,7 +2,7 @@
   "name": "飞鸟下载器 源（国内镜像）",
   "identifier": "dev.feiniaobt.altstore.source.cn",
   "subtitle": "jsDelivr 取源 · jsDelivr 下载未签名 ipa",
-  "description": "自动跟随 app.feiniaobt.com 的 iOS 安装包；抓下来后剥离企业签名，向客户端交付干净的未签名 ipa。",
+  "description": "自动跟随上游发布（优先作者蓝奏 zip，失败回退官网），抓下来后剥离原签名，向客户端交付干净的未签名 ipa。",
   "iconURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source/docs/icon.png",
   "website": "https://app.feiniaobt.com",
   "tintColor": "#22B8CF",
@@ -15,17 +15,17 @@
       "bundleIdentifier": "com.feiniaobt2",
       "developerName": "飞鸟BT（app.feiniaobt.com）",
       "subtitle": "磁力 / BT 下载器（未签名 ipa）",
-      "localizedDescription": "【未签名 ipa · 源内直给】\n版本 3.42（构建号 32），最低 iOS 11.0。\n\n· 本条目给的是从官网企业签包剥离签名后的 ipa（已移除 _CodeSignature 与 embedded.mobileprovision），包内不含任何企业证书，安装时由 BariStore 用你自己的证书重签。\n· 官网企业证书掉签与本源无关，不需要走 app.feiniaobt.com 的 itms-services 直装。\n· 若安装后提示签名无效，重新签名安装一次即可。",
+      "localizedDescription": "【未签名 ipa · 源内直给】\n版本 3.42（构建号 32），最低 iOS 11.0。\n\n· 包来自作者发布的蓝奏 zip（feiniao_zh 系列），已移除 _CodeSignature 与 embedded.mobileprovision，剥离签名 4 处，包内不含任何企业证书或他人描述文件。\n· 安装时由 BariStore 用你自己的证书重签，因此不存在「企业签掉签」的问题。\n· 若安装后提示签名无效，重新签名安装一次即可。",
       "iconURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source/docs/icon.png",
       "tintColor": "#22B8CF",
       "category": "utilities",
       "versions": [
         {
           "version": "3.42",
-          "date": "2026-12-30T07:10:26Z",
-          "localizedDescription": "未签名包（剥离签名 4 处），构建号 32，6.72 MB，官网发布 2026-12-30。安装时由 BariStore 重签。",
+          "date": "2027-01-01T17:15:55Z",
+          "localizedDescription": "未签名包（剥离签名 4 处），构建号 32，6.6 MB，来源：作者发布的蓝奏 zip（feiniao_zh 系列）。",
           "downloadURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source/docs/app/feiniao-unsigned.ipa",
-          "size": 7049732,
+          "size": 6925757,
           "minOSVersion": "11.0"
         }
       ]
@@ -33,10 +33,10 @@
   ],
   "news": [
     {
-      "title": "已同步官网版本",
+      "title": "已同步新版本",
       "identifier": "feiniao-3.42-32",
-      "caption": "v3.42（2026-12-30）· 未签名",
-      "date": "2026-12-30T07:10:26Z",
+      "caption": "v3.42 · 未签名 · 作者发布的蓝奏 zip（feiniao_zh 系列）",
+      "date": "2027-01-01T17:15:55Z",
       "tintColor": "#22B8CF",
       "notify": false
     }
