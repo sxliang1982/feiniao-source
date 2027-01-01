@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: 探测官网并重建源（有变化才写文件）
+      - name: 探测官网、剥离签名、重建源（有变化才写文件）
         run: python3 gen_feiniao_source.py
 
       - name: 提交变更并刷新 jsDelivr
@@ -35,7 +35,7 @@ jobs:
             git add -A
             git commit -m "chore: 官网有新包，重建源"
             git push
-            for f in docs/source.json docs/source-cn.json docs/icon.png; do
+            for f in docs/source.json docs/source-cn.json docs/icon.png docs/app/feiniao-unsigned.ipa; do
               curl -sS "https://purge.jsdelivr.net/gh/sxliang1982/feiniao-source@main/$f" || true
             done
           else
