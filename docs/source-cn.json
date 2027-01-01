@@ -15,17 +15,17 @@
       "bundleIdentifier": "com.feiniaobt2",
       "developerName": "飞鸟BT（app.feiniaobt.com）",
       "subtitle": "磁力 / BT 下载器（未签名 ipa）",
-      "localizedDescription": "【未签名 ipa · 源内直给】\n版本 3.42（构建号 32），最低 iOS 11.0。\n\n· 包来自官网 /qiye 安装包，已移除 _CodeSignature 与 embedded.mobileprovision，剥离签名 4 处，包内不含任何企业证书或他人描述文件。\n· 安装时由 BariStore 用你自己的证书重签，因此不存在「企业签掉签」的问题。\n· 若安装后提示签名无效，重新签名安装一次即可。",
+      "localizedDescription": "【未签名 ipa · 源内直给】\n版本 3.42（构建号 32），最低 iOS 11.0。\n\n· 包来自作者发布的蓝奏 zip（feiniao_zh 系列），已移除 _CodeSignature 与 embedded.mobileprovision，剥离签名 4 处，包内不含任何企业证书或他人描述文件。\n· 安装时由 BariStore 用你自己的证书重签，因此不存在「企业签掉签」的问题。\n· 若安装后提示签名无效，重新签名安装一次即可。",
       "iconURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source/docs/icon.png",
       "tintColor": "#22B8CF",
       "category": "utilities",
       "versions": [
         {
           "version": "3.42",
-          "date": "2027-01-01T17:18:57Z",
-          "localizedDescription": "未签名包（剥离签名 4 处），构建号 32，6.72 MB，来源：官网 /qiye 安装包。",
+          "date": "2027-01-01T17:25:42Z",
+          "localizedDescription": "未签名包（剥离签名 4 处），构建号 32，6.6 MB，来源：作者发布的蓝奏 zip（feiniao_zh 系列）。",
           "downloadURL": "https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source/docs/app/feiniao-unsigned.ipa",
-          "size": 7049732,
+          "size": 6925757,
           "minOSVersion": "11.0"
         }
       ]
@@ -35,8 +35,8 @@
     {
       "title": "已同步新版本",
       "identifier": "feiniao-3.42-32",
-      "caption": "v3.42 · 未签名 · 官网 /qiye 安装包",
-      "date": "2027-01-01T17:18:57Z",
+      "caption": "v3.42 · 未签名 · 作者发布的蓝奏 zip（feiniao_zh 系列）",
+      "date": "2027-01-01T17:25:42Z",
       "tintColor": "#22B8CF",
       "notify": false
     }
