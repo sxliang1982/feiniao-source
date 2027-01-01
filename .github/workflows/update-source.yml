@@ -1,0 +1,43 @@
+name: 同步飞鸟下载器源
+
+on:
+  schedule:
+    - cron: "0 1,7,13,19 * * *"   # 每天 4 次（UTC），北京 09/15/21/03
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feiniao-source
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 探测官网并重建源（有变化才写文件）
+        run: python3 gen_feiniao_source.py
+
+      - name: 提交变更并刷新 jsDelivr
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: 官网有新包，重建源"
+            git push
+            for f in docs/source.json docs/source-cn.json docs/icon.png; do
+              curl -sS "https://purge.jsdelivr.net/gh/sxliang1982/feiniao-source@main/$f" || true
+            done
+          else
+            echo "无变化"
+          fi
