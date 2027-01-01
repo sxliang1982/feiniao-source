@@ -49,15 +49,16 @@ def main():
 
     info["page_version"] = page_version() or ""
 
-    old_ver = state.get("zipVersion") or ""
-    new_ver = info["zip_version"] or ""
+    # 用「当前能看到的最新版本号」和已交付的版本号比，而不是比 zip 文件名：
+    # 蓝奏线路在 CI 里失败时会退到官网，state.json 里 zipVersion 一直是空，
+    # 用文件名比会导致每次都判「有更新」并反复提交。
+    new_ver = info["zip_version"] or info["page_version"]
+    delivered = (state.get("version") or "").strip()
     reasons = []
-    if new_ver and new_ver != old_ver:
-        reasons.append(f"zip 版本 {old_ver or '-'} → {new_ver}")
-    if not new_ver and info["page_version"] and info["page_version"] != state.get("pageVersion"):
-        reasons.append(f"官网版本 {state.get('pageVersion') or '-'} → {info['page_version']}")
     if not os.path.exists(IPA):
         reasons.append("本地没有包")
+    elif new_ver and new_ver != delivered:
+        reasons.append(f"上游版本 {delivered or '-'} → {new_ver}")
 
     changed = bool(reasons)
     print(json.dumps({**info, "changed": changed, "reasons": reasons},
