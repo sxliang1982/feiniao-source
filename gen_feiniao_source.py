@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-为「飞鸟下载器」iOS 企业版生成 AltStore/SideStore/BariStore 可用的源（source.json）。
+为「飞鸟下载器」生成 AltStore/SideStore/BariStore 源，**交付未签名 ipa**。
+
+为什么不用官网企业签包：
+  官网 /qiye 的包是企业证书签的，掉签频繁；而 BariStore 安装本身会用用户自己的证书重签。
+  所以正文里直接给「剥掉签名」的 ipa 更干净：包内不含 _CodeSignature 与
+  embedded.mobileprovision，任何企业证书失效都与它无关。
 
 流程：
-  1. 探测官网是否更新（页面版本号 / plist 里 ipa 的 ?v= 构建时间 / ETag / 大小）—— 只发几个小请求
-  2. 若与 state.json 一致，直接退出，不产生任何改动
-  3. 若变了，下载那个 7MB 的 ipa，用 Info.plist 里的真实字段（版本、构建号、最低系统）生成源
-  4. 同时输出直连版 docs/source.json 和国内镜像版 docs/source-cn.json
+  1. 探测官网是否更新（页面版本 / plist 里 ipa 的 ?v= 构建时间 / ETag / 大小）—— 只发小请求
+  2. 无变化直接退出，不产生任何改动
+  3. 有变化：下载官网 ipa → 剥离签名 → 重打包成 docs/app/feiniao-unsigned.ipa
+  4. 写 docs/source.json（直连版）与 docs/source-cn.json（jsDelivr 版，国内快）
 
 用法：
-  python3 gen_feiniao_source.py            # 正常运行（变了才写文件）
-  python3 gen_feiniao_source.py --force     # 强制重新生成
+  python3 gen_feiniao_source.py [--force]
 """
 
 import argparse
@@ -20,7 +24,6 @@ import os
 import plistlib
 import re
 import shutil
-import sys
 import tempfile
 import urllib.request
 import zipfile
@@ -33,6 +36,7 @@ PAGE = f"{SITE}/qiye"
 PLIST = f"{SITE}/files/ipa/iosapp.plist"
 RAW = f"https://raw.githubusercontent.com/{OWNER}/{REPO}/main/docs"
 CDN = f"https://fastly.jsdelivr.net/gh/{OWNER}/{REPO}@main/docs"
+IPA_PATH = "app/feiniao-unsigned.ipa"
 TINT = "#22B8CF"
 STATE = "state.json"
 UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
@@ -60,58 +64,90 @@ def probe():
     m = re.search(r"(https?://[^\s<>\]]+?\.ipa[^\s<>\]]*)", plist)
     if not m:
         raise SystemExit("plist 里没找到 ipa 地址，站点结构可能变了")
-    out["ipaUrl"] = m.group(1)
-    mv = re.search(r"[?&]v=(\d+)", out["ipaUrl"])
-    out["ipaBuild"] = int(mv.group(1)) if mv else None
+    out["srcUrl"] = m.group(1)
+    mv = re.search(r"[?&]v=(\d+)", out["srcUrl"])
+    out["srcBuild"] = int(mv.group(1)) if mv else None
 
-    h, _ = fetch(out["ipaUrl"], method="HEAD")
-    out["ipaBytes"] = int(h.get("Content-Length") or 0)
+    h, _ = fetch(out["srcUrl"], method="HEAD")
+    out["srcBytes"] = int(h.get("Content-Length") or 0)
     out["etag"] = (h.get("ETag") or "").strip('"')
     out["lastModified"] = h.get("Last-Modified")
     return out
 
 
-def read_ipa_meta(url, workdir):
-    """下载 ipa 并读出 Info.plist 真实性字段。"""
-    path = os.path.join(workdir, "app.ipa")
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": SITE + "/"})
-    with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
-        shutil.copyfileobj(r, f)
-    with zipfile.ZipFile(path) as z:
-        info_name = next(n for n in z.namelist()
-                         if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", n))
-        d = plistlib.loads(z.read(info_name))
-        icon_name = next((n for n in z.namelist()
-                          if re.search(r"AppIcon60x60@2x\.png$", n)), None)
-        icon = z.read(icon_name) if icon_name else None
-    size = os.path.getsize(path)
+def make_unsigned(url, dst):
+    """下载官网 ipa，剥掉 _CodeSignature / embedded.mobileprovision，重打包。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        signed = os.path.join(tmp, "signed.ipa")
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": SITE + "/"})
+        with urllib.request.urlopen(req, timeout=300) as r, open(signed, "wb") as f:
+            shutil.copyfileobj(r, f)
+        work = os.path.join(tmp, "unpack")
+        with zipfile.ZipFile(signed) as z:
+            z.extractall(work)
+            names = z.namelist()
+            info = next(n for n in names
+                        if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", n))
+            icon = next((n for n in names
+                         if re.search(r"AppIcon60x60@2x\.png$", n)), None)
+            meta_src = z.read(info)
+            icon_bytes = z.read(icon) if icon else None
+
+        removed = 0
+        for root, dirs, files in os.walk(work):
+            for d in list(dirs):
+                if d == "_CodeSignature":
+                    shutil.rmtree(os.path.join(root, d))
+                    dirs.remove(d)
+                    removed += 1
+            for f in files:
+                if f == "embedded.mobileprovision":
+                    os.remove(os.path.join(root, f))
+                    removed += 1
+
+        items = []
+        for root, _dirs, files in os.walk(work):
+            for f in files:
+                p = os.path.join(root, f)
+                items.append((os.path.relpath(p, work), p))
+        items.sort()
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.exists(dst):
+            os.remove(dst)
+        with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+            for arc, p in items:
+                z.write(p, arc)
+
+    d = plistlib.loads(meta_src)
     return {
         "bundleId": d.get("CFBundleIdentifier"),
         "displayName": d.get("CFBundleDisplayName") or d.get("CFBundleName"),
         "version": d.get("CFBundleShortVersionString"),
         "build": str(d.get("CFBundleVersion")),
         "minOS": d.get("MinimumOSVersion"),
-        "icon": icon,
-    }, size
+        "icon": icon_bytes,
+        "stripped": removed,
+        "size": os.path.getsize(dst),
+    }
 
 
-def build_source(cur, meta, images):
-    dt = datetime.fromtimestamp(cur["ipaBuild"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") \
-        if cur.get("ipaBuild") else (cur.get("pageDate") or "2026-01-01")
-    notes = (
-        "【企业签版本 · 来自官网 app.feiniaobt.com】\n"
+def build_source(cur, meta, images, ipa_url):
+    dt = (datetime.fromtimestamp(cur["srcBuild"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          if cur.get("srcBuild") else "2026-01-01T00:00:00Z")
+    desc = (
+        "【未签名 ipa · 源内直给】\n"
         f"版本 {meta['version']}（构建号 {meta['build']}），最低 iOS {meta['minOS']}。\n\n"
-        "· 安装包走官网国内 CDN，7MB 左右，下载较快。\n"
-        "· 企业证书随时可能被苹果封（掉签）。掉签后需在 BariStore 里删除本 App 再重新安装，"
-        "本源会自动跟着官网换成新证书包。\n"
-        "· 企业签包被 BariStore 重签安装属于正常用法；若安装后闪退，多为证书失效，等源更新即可。"
+        "· 本条目给的是从官网企业签包剥离签名后的 ipa（已移除 _CodeSignature 与 "
+        "embedded.mobileprovision），包内不含任何企业证书，安装时由 BariStore 用你自己的证书重签。\n"
+        "· 官网企业证书掉签与本源无关，不需要走 app.feiniaobt.com 的 itms-services 直装。\n"
+        "· 若安装后提示签名无效，重新签名安装一次即可。"
     )
     app = {
         "name": meta["displayName"] or "飞鸟下载器",
         "bundleIdentifier": meta["bundleId"],
         "developerName": "飞鸟BT（app.feiniaobt.com）",
-        "subtitle": "磁力 / BT 下载器（企业签）",
-        "localizedDescription": notes,
+        "subtitle": "磁力 / BT 下载器（未签名 ipa）",
+        "localizedDescription": desc,
         "iconURL": f"{images}/icon.png",
         "tintColor": TINT,
         "category": "utilities",
@@ -119,22 +155,22 @@ def build_source(cur, meta, images):
             "version": meta["version"],
             "date": dt,
             "localizedDescription": (
-                f"官网发布时间 {cur.get('pageDate') or '-'}，构建号 {meta['build']}，"
-                f"包体 {round(cur['ipaBytes'] / 1048576, 2)} MB。"
-                "企业签版本，掉签请删除后重装。"
+                f"未签名包（剥离签名 {meta['stripped']} 处），构建号 {meta['build']}，"
+                f"{round(meta['size'] / 1048576, 2)} MB，官网发布 {cur.get('pageDate') or '-'}。"
+                "安装时由 BariStore 重签。"
             ),
-            "downloadURL": cur["ipaUrl"],
-            "size": cur["ipaBytes"],
+            "downloadURL": ipa_url,
+            "size": meta["size"],
             "minOSVersion": meta["minOS"],
         }],
     }
-    src = {
+    return {
         "name": "飞鸟下载器 源",
         "identifier": "dev.feiniaobt.altstore.source",
-        "subtitle": "官网企业版 ipa · 每日自动同步",
+        "subtitle": "未签名 ipa · 每日自动同步官网",
         "description": (
-            "自动跟随 https://app.feiniaobt.com/qiye 的企业版安装包，"
-            "有新包就写进源里；下载直连官网国内 CDN。"
+            "自动跟随 app.feiniaobt.com 的 iOS 安装包；抓下来后剥离企业签名，"
+            "向客户端交付干净的未签名 ipa。"
         ),
         "iconURL": f"{images}/icon.png",
         "website": SITE,
@@ -143,18 +179,13 @@ def build_source(cur, meta, images):
         "apps": [app],
         "news": [{
             "title": "已同步官网版本",
-            "identifier": "feiniao-" + str(meta["version"]) + "-" + str(meta["build"]),
-            "caption": f"v{meta['version']}（{cur.get('pageDate') or '未知日期'}）",
+            "identifier": f"feiniao-{meta['version']}-{meta['build']}",
+            "caption": f"v{meta['version']}（{cur.get('pageDate') or '未知日期'}）· 未签名",
             "date": dt,
             "tintColor": TINT,
             "notify": False,
         }],
     }
-    return src
-
-
-def fingerprint(cur):
-    return [cur.get("pageVersion"), cur.get("ipaBuild"), cur.get("ipaBytes"), cur.get("etag")]
 
 
 def main():
@@ -163,35 +194,38 @@ def main():
     ap.add_argument("--outdir", default="docs")
     args = ap.parse_args()
 
+    os.makedirs(args.outdir, exist_ok=True)
     cur = probe()
     print("探测:", json.dumps(cur, ensure_ascii=False))
 
-    old = None
-    if os.path.exists(STATE):
-        old = json.load(open(STATE, encoding="utf-8"))
-    if old and fingerprint(old) == fingerprint(cur) and not args.force:
+    old = json.load(open(STATE, encoding="utf-8")) if os.path.exists(STATE) else None
+
+    def fp(d):
+        return [d.get("pageVersion"), d.get("srcBuild"), d.get("srcBytes"), d.get("etag")]
+
+    if (old and fp(old) == fp(cur)
+            and os.path.exists(os.path.join(args.outdir, IPA_PATH))
+            and not args.force):
         print("无变化，跳过")
         return
 
-    with tempfile.TemporaryDirectory() as tmp:
-        meta, real_size = read_ipa_meta(cur["ipaUrl"], tmp)
-        print("ipa 元信息:", {k: v for k, v in meta.items() if k != "icon"}, "size:", real_size)
-        if real_size:
-            cur["ipaBytes"] = real_size
-        if meta["version"] != cur.get("pageVersion"):
-            print(f"注意：页面版本 {cur.get('pageVersion')} 与包内版本 {meta['version']} 不一致，以包内为准")
-            cur["pageVersion"] = meta["version"]
-        if meta.get("icon"):
-            os.makedirs(args.outdir, exist_ok=True)
-            with open(os.path.join(args.outdir, "icon.png"), "wb") as f:
-                f.write(meta["icon"])
+    meta = make_unsigned(cur["srcUrl"], os.path.join(args.outdir, IPA_PATH))
+    print("未签名包:", {k: v for k, v in meta.items() if k != "icon"})
+    if meta["version"] != cur.get("pageVersion"):
+        print(f"注意：页面 {cur.get('pageVersion')} 与包内 {meta['version']} 不一致，以包内为准")
+        cur["pageVersion"] = meta["version"]
+    if not cur.get("srcBuild"):
+        cur["srcBuild"] = int(os.path.getmtime(os.path.join(args.outdir, IPA_PATH)))
 
-    os.makedirs(args.outdir, exist_ok=True)
-    base = build_source(cur, meta, RAW)
-    cn = build_source(cur, meta, CDN)
+    if meta.get("icon"):
+        with open(os.path.join(args.outdir, "icon.png"), "wb") as f:
+            f.write(meta["icon"])
+
+    base = build_source(cur, meta, RAW, f"{RAW}/{IPA_PATH}")
+    cn = build_source(cur, meta, CDN, f"{CDN}/{IPA_PATH}")
     cn["identifier"] = "dev.feiniaobt.altstore.source.cn"
     cn["name"] = "飞鸟下载器 源（国内镜像）"
-    cn["subtitle"] = "jsDelivr 取源 · 官网 CDN 下载"
+    cn["subtitle"] = "jsDelivr 取源 · jsDelivr 下载未签名 ipa"
 
     for name, data in (("source.json", base), ("source-cn.json", cn)):
         with open(os.path.join(args.outdir, name), "w", encoding="utf-8") as f:
