@@ -6,7 +6,7 @@ BariStore / SideStore / AltStore 加进去就能装，装的是**剥离了企业
 
 | 版本 | 地址 |
 | --- | --- |
-| **国内镜像（推荐）** | `https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source@main/docs/source-cn.json` |
+| **国内镜像（推荐）** | `https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source/docs/source-cn.json` |
 | 直连版 | `https://sxliang1982.github.io/feiniao-source/source.json` |
 
 两个源内容一致，只有「拉源的域名」不同，**不要同时添加**。
@@ -27,7 +27,7 @@ BariStore / SideStore / AltStore 加进去就能装，装的是**剥离了企业
 | Bundle ID | `com.feiniaobt2` |
 | 版本 | 3.42（构建号 32） |
 | 最低系统 | iOS 11.0 |
-| 下载地址（镜像版） | `https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source@main/docs/app/feiniao-unsigned.ipa` |
+| 下载地址（镜像版） | `https://fastly.jsdelivr.net/gh/sxliang1982/feiniao-source/docs/app/feiniao-unsigned.ipa` |
 | 下载地址（直连版） | `https://raw.githubusercontent.com/sxliang1982/feiniao-source/main/docs/app/feiniao-unsigned.ipa` |
 
 版本、构建号、最低系统全部读自 ipa 内的 `Info.plist`；官网安装描述文件里那个 `bundle-version: 1.0` 是假值。
