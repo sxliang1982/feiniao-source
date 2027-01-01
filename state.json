@@ -1,9 +1,9 @@
 {
   "pageVersion": "3.42",
   "pageDate": "2026-12-30",
-  "ipaUrl": "https://app.feiniaobt.com/files/ipa/com.feiniaobt.ipa?v=1798614626",
-  "ipaBuild": 1798614626,
-  "ipaBytes": 7070909,
+  "srcUrl": "https://app.feiniaobt.com/files/ipa/com.feiniaobt.ipa?v=1798614626",
+  "srcBuild": 1798614626,
+  "srcBytes": 7070909,
   "etag": "6b34ae62-6be4bd",
   "lastModified": "Wed, 30 Dec 2026 07:10:26 GMT"
 }
